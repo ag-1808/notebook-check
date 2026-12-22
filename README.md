@@ -6,6 +6,20 @@ Review saved Jupyter notebooks before sharing them. The checker reads JSON and P
 
 ## Try it
 
+**[Open the browser checker](https://ag-1808.github.io/notebook-check/)** and load the example, or drop in a saved notebook up to 10 MiB. The page reads the file locally and checks for blank cells, changes in execution order and oversized outputs. It does not upload notebooks or run their code. For offline use, save [index.html](https://raw.githubusercontent.com/ag-1808/notebook-check/main/index.html) and open it locally.
+
+For folder scans, optional import checks and CI reports, install the [released Python wheel](https://github.com/ag-1808/notebook-check/releases/tag/v0.3.0) in a virtual environment.
+
+~~~sh
+python -m pip install https://github.com/ag-1808/notebook-check/releases/download/v0.3.0/ag1808_notebook_check-0.3.0-py3-none-any.whl
+python -m notebook_check --version
+python -m notebook_check --skip-imports --warn-unexecuted path/to/notebook.ipynb
+~~~
+
+Replace `path/to/notebook.ipynb` with your file. The checker returns 1 when it finds something to review.
+
+### From a source checkout
+
 Use Python 3.10 or newer. No extra packages are required. In this directory run
 
 ~~~sh
@@ -78,7 +92,7 @@ The run returned exit code 1 with five findings and no read errors.
 
 ## Development
 
-Run `python -m unittest -v` from this directory. The CLI test deliberately checks a missing file. Exit codes are 0 for clean, 1 for findings and 2 for invalid input or read errors. The GitHub Actions workflow runs the suite on Python 3.10, 3.12 and 3.13 on Ubuntu and Python 3.12 on Windows.
+Run `python -m unittest -v` from this directory. To test the browser checker with Node.js 20 or newer, run `node test_browser.cjs`. The CLI test deliberately checks a missing file. Exit codes are 0 for clean, 1 for findings and 2 for invalid input or read errors. The GitHub Actions workflow runs the suite on Python 3.10, 3.12 and 3.13 on Ubuntu and Python 3.12 on Windows.
 
 See [Contributing](CONTRIBUTING.md) for guidance on reporting a bug or testing a change.
 
