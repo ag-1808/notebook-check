@@ -4,14 +4,28 @@ permissions:
   contents: read
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       matrix:
+        os: [ubuntu-latest]
         python: ["3.10", "3.12", "3.13"]
+        include:
+          - os: windows-latest
+            python: "3.12"
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
       - run: python -m unittest -v
-      - run: python notebook_check.py examples/clean.ipynb
+      - run: python -m pip install .
+      - name: Check installed entry points outside the checkout
+        working-directory: ${{ runner.temp }}
+        shell: bash
+        run: |
+          python -m notebook_check --version
+          notebook-check --version
+          python -m notebook_check "$GITHUB_WORKSPACE/examples/clean.ipynb" --html report.html
+          notebook-check "$GITHUB_WORKSPACE/examples/clean.ipynb"
+          python -m notebook_check --json --skip-imports "$GITHUB_WORKSPACE/examples/clean.ipynb" > result.json
+          python -c "import json; assert json.load(open('result.json'))['summary'] == {'checked': 1, 'findings': 0, 'errors': 0}"
