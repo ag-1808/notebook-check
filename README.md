@@ -4,6 +4,8 @@
 
 Review saved Jupyter notebooks before sharing them. The checker reads JSON and Python syntax without executing cells, importing the modules named by the notebook, or changing the input notebooks.
 
+Both checkers expect **nbformat 4**. For older notebooks, save a separate copy in that format before checking it. Notebook Check does not convert files or validate the full Jupyter schema.
+
 ## Try it
 
 **[Open the browser checker](https://ag-1808.github.io/notebook-check/)** and load the example, or drop in a saved notebook up to 10 MiB. The page reads the file locally and checks for blank cells, changes in execution order and oversized outputs. It does not upload notebooks or run their code. For offline use, save [index.html](https://raw.githubusercontent.com/ag-1808/notebook-check/main/index.html) and open it locally.

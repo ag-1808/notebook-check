@@ -107,6 +107,8 @@ python -m notebook_check --warn-unexecuted --html report.html .</pre></div>
 <script>
 "use strict";
 function review(doc) {
+  const formatError = "Unsupported notebook format. Save a copy in nbformat 4 and check that copy.";
+  if (doc && doc.nbformat !== undefined && doc.nbformat !== 4) throw Error(formatError);
   if (!doc || !Array.isArray(doc.cells)) throw Error("Expected a notebook with a cells array.");
   const findings = [];
   const encoder = new TextEncoder();
@@ -115,6 +117,7 @@ function review(doc) {
     const number = index + 1;
     function issue(title, advice) { findings.push({cell: number, title, advice}); }
     if (!cell || typeof cell.cell_type !== "string") throw Error("Invalid cell " + number + ".");
+    if (cell.source === undefined && ("code" in cell || "text" in cell)) throw Error(formatError);
     let source = cell.source === undefined ? "" : cell.source;
     if (Array.isArray(source) && source.every(s => typeof s === "string")) source = source.join("");
     if (typeof source !== "string") throw Error("Invalid source in cell " + number + ".");

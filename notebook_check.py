@@ -16,6 +16,9 @@ def installed():
 
 
 def check(doc, available, limit=100_000, *, warn_unused=False, warn_unexecuted=False):
+    format_error = "Unsupported notebook format. Save a copy in nbformat 4 and check that copy."
+    if isinstance(doc, dict) and doc.get("nbformat", 4) != 4:
+        raise ValueError(format_error)
     if not isinstance(doc, dict) or not isinstance(doc.get("cells"), list):
         raise ValueError("expected a notebook with a cells array")
     meta = doc.get("metadata") or {}
@@ -34,6 +37,9 @@ def check(doc, available, limit=100_000, *, warn_unused=False, warn_unexecuted=F
     for i, cell in enumerate(doc["cells"], 1):
         if not isinstance(cell, dict) or "cell_type" not in cell:
             raise ValueError(f"invalid cell {i}")
+        # Early notebooks stored content under code or text instead of source.
+        if "source" not in cell and ("code" in cell or "text" in cell):
+            raise ValueError(format_error)
         source = cell.get("source", "")
         if isinstance(source, list) and all(isinstance(s, str) for s in source):
             source = "".join(source)

@@ -54,3 +54,15 @@ test("reports omit notebook source and output values", () => {
   assert.equal(review({ cells }).findings.length, 1);
   assert.doesNotMatch(JSON.stringify(review({ cells })), /private/);
 });
+
+test("unsupported formats explain how to proceed", () => {
+  for (const nbformat of [1, 2, 3, 5]) {
+    assert.throws(() => review({nbformat, worksheets: []}), /nbformat 4/);
+  }
+});
+
+test("legacy code and text are not reported as empty cells", () => {
+  for (const cell of [{cell_type: "code", code: "x = 1"}, {cell_type: "text", text: "Introduction"}]) {
+    assert.throws(() => review({cells: [cell]}), /nbformat 4/);
+  }
+});

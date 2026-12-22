@@ -43,6 +43,17 @@ class NotebookTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check(doc, set())
 
+    def test_unsupported_formats(self):
+        for version in (1, 2, 3, 5):
+            with self.subTest(version=version), self.assertRaisesRegex(ValueError, "nbformat 4"):
+                check({"nbformat": version, "worksheets": []}, None)
+
+    def test_legacy_content_is_not_blank(self):
+        for cell in ({"cell_type": "code", "code": "x = 1"},
+                     {"cell_type": "text", "text": "Introduction"}):
+            with self.assertRaisesRegex(ValueError, "nbformat 4"):
+                check({"cells": [cell]}, None)
+
     def test_cli(self):
         self.assertEqual(main(["--skip-imports", "examples/clean.ipynb"]), 0)
         self.assertEqual(main(["--skip-imports", "examples/review.ipynb"]), 1)
