@@ -38,3 +38,22 @@ This is a static review. A clean report cannot guarantee reproducibility or safe
 Run `python -m unittest -v` from this directory. The CLI test deliberately checks a missing file. Exit codes are 0 for clean, 1 for findings and 2 for invalid input or read errors. The GitHub Actions workflow runs the suite on Python 3.10, 3.12 and 3.13.
 
 See [Contributing](CONTRIBUTING.md) for a first task.
+
+## Install and generate reports
+
+From a local clone with Python 3.10 or newer, run these commands inside a virtual environment.
+
+~~~sh
+python -m pip install .
+notebook-check --version
+notebook-check examples --warn-unused --warn-unexecuted --html report.html
+~~~
+
+Open report.html locally in a browser. The report includes file paths and diagnostics. Review it before sharing. Reusing an HTML output path replaces that report. The examples intentionally return exit code 1.
+
+- **--warn-unused** flags top-level Python imports whose names are never read anywhere in the notebook. Aliases and later cells count. Dynamic use, shadowing and side effects require manual review. If any Python cell fails to parse, this check skips the entire notebook.
+- **--warn-unexecuted** flags nonblank code cells without a saved execution count. Clearing outputs may also clear counts.
+- **--color auto** uses terminal colours unless NO_COLOR is set. Choose always or never to override.
+- **--skip-imports** skips environment lookup. Pair it with --warn-unused for syntax-only analysis.
+
+The package has no runtime dependencies. The installation command builds from this repository.

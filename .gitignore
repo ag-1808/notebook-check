@@ -1,4 +1,8 @@
+build/
+dist/
+*.egg-info/
+.venv/
 __pycache__/
 *.py[cod]
-.venv/
 .ipynb_checkpoints/
+report.html

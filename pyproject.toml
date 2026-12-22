@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ag1808-notebook-check"
+version = "0.2.0"
+description = "Review saved Jupyter notebooks without executing any cells"
+readme = "README.md"
+requires-python = ">=3.10"
+
+[project.scripts]
+notebook-check = "notebook_check:main"
+
+[project.urls]
+Repository = "https://github.com/ag-1808/notebook-check"
+
+[tool.setuptools]
+py-modules = ["notebook_check", "notebook_report"]

@@ -1,9 +1,7 @@
 # Contributing
 
-Start with a small synthetic notebook that reproduces the problem. Remove private data and saved outputs unrelated to the issue. Include the Python version, command, expected result and observed result.
+Reproduce the problem with a small synthetic notebook. Remove private data and unrelated saved output. Include your Python version, command, expected result and observed result.
 
-## First task idea
+Run the full suite from the repository root with `python -m unittest -v`. The invalid-path and missing-file tests deliberately print diagnostics.
 
-Add an optional `--warn-unexecuted` flag. Report a nonempty code cell with a null execution count only when the flag is enabled. Ignore Markdown and avoid duplicate warnings for empty cells.
-
-Add tests for both flag settings, update the CLI examples and run `python -m unittest -v`. Keep checks read-only and avoid running notebook code. In a pull request, explain the example that motivated the change.
+A useful next change would be to distinguish comment-only Python cells from executable statements in the optional unexecuted check. Cover comments, blank lines, notebook magics and normal code. Keep the default behaviour unchanged. Explain the example in your pull request and keep all checks read-only.
