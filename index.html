@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Check a saved Jupyter notebook for empty cells, execution order and large outputs in your browser. Open source, with a Python CLI for CI.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Notebook Check · Review a Jupyter notebook</title>
+<style>
+:root{--ink:#142f2c;--muted:#4d6561;--paper:#f8f8f1;--green:#105e50;--line:#cedad1;--mint:#d9efdf;--mono:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+header,main,footer{width:min(1136px,90%);margin:auto}
+header,nav,footer,.logo,.bar,.actions,.summary,.copy{display:flex;align-items:center;gap:1.3rem;justify-content:space-between}
+header{padding:22px 0;border-bottom:1px solid var(--line)}
+.logo{gap:10px;font-size:19px;letter-spacing:-.6px;font-weight:760}
+svg{vertical-align:middle;flex:none}
+a{color:var(--green);text-underline-offset:4px}
+nav a{color:var(--ink);font-size:14px;text-decoration:none;font-weight:600}
+nav a:hover{text-decoration:underline}
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:6%;align-items:center;padding:clamp(52px,7vw,104px) 0}
+.eyebrow,.badge,.num{font:600 12px/1.5 var(--mono);letter-spacing:1.2px;text-transform:uppercase}
+.eyebrow{color:var(--green);margin:0 0 18px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(48px,5.4vw,78px);font-weight:665;letter-spacing:-.067em;line-height:1.01}
+h1 em{font:italic 1.03em Georgia,serif;letter-spacing:-.065em;color:var(--green)}
+p{color:var(--muted)}
+.intro{font-size:18px;max-width:450px;margin:26px 0}
+.actions{justify-content:flex-start;flex-wrap:wrap;gap:10px}
+button{font:600 15px system-ui,sans-serif;border:1px solid #a6bcb1;color:var(--ink);border-radius:8px;background:transparent;cursor:pointer;padding:14px 19px}
+button:hover{background:#e6ede4}
+:focus-visible{outline:3px solid #cd671c;outline-offset:4px}
+.primary{background:var(--green);border-color:var(--green);color:white}
+.primary:hover{background:#124a41}
+.note{font-size:13px;margin-top:14px}
+#drop{position:relative;background-color:#ddece0;background-image:radial-gradient(#acc9b6 1px,transparent 1px);background-size:15px 15px;min-height:430px;padding:34px 26px;border-radius:22px;display:grid;align-content:center;gap:21px}
+#drop.dragging{outline:3px dashed var(--green)}
+.panel{background:white;border:1px solid #bed1c3;border-radius:13px;box-shadow:0 12px 26px #18362c12;min-width:0;overflow:hidden}
+.bar{background:var(--ink);color:white;padding:16px 18px;gap:10px;font:14px var(--mono)}
+#name{overflow-wrap:anywhere}
+.badge{font-size:10px;color:var(--mint);border:1px solid #74938b;border-radius:5px;padding:3px 8px;white-space:nowrap}
+.summary{padding:20px 18px;gap:10px}
+#status{font-size:21px;font-weight:700;letter-spacing:-.7px}
+#count{font:13px var(--mono);color:var(--muted)}
+#rows{max-height:310px;overflow:auto}
+.row{border-top:1px solid #e2e9e3;display:grid;grid-template-columns:68px 1fr;gap:12px;align-items:start;padding:17px 18px}
+.row strong{font-size:15px}
+.row p{font-size:14px;margin-top:4px}
+.num{color:#844018;background:#ffedd6;padding:4px 6px;border-radius:5px;letter-spacing:0;text-align:center;font-size:11px}
+.ok{background:var(--mint);color:var(--green)}
+#drop>p{text-align:center;font-size:14px;color:#33564d;background:#eef6eb;justify-self:center;padding:5px 12px;border-radius:7px}
+#save{margin:12px 18px;font-size:13px;padding:9px 14px}
+#rules{border-block:1px solid var(--line);padding:28px 0;display:grid;gap:22px;grid-template-columns:repeat(3,1fr)}
+h3{font-size:17px;letter-spacing:-.4px;margin-bottom:5px}
+#rules p{font-size:15px}
+#cli{display:grid;grid-template-columns:2fr 3fr;gap:6%;padding:60px 0;align-items:center}
+h2{font-size:36px;letter-spacing:-1.8px;line-height:1.12;margin:0 0 16px}
+.terminal{background:var(--ink);color:#e7f7ee;border-radius:14px;padding:20px;min-width:0}
+.copy{font:13px var(--mono);color:#aee4c9}
+.copy button{color:white;font-size:13px;padding:6px 12px}
+.copy button:hover{background:#31554a}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.7 var(--mono);margin:15px 0 0}
+footer{border-top:1px solid var(--line);padding:24px 0 40px;font-size:14px;flex-wrap:wrap}
+@media(max-width:830px){.hero,#cli,#rules{grid-template-columns:minmax(0,1fr);gap:28px}.intro{max-width:none}#drop{padding:22px 12px;min-height:0}.hero{padding:42px 0}#cli{padding:38px 0}nav{gap:12px}nav a:first-child{display:none}.logo{font-size:16px}.logo svg{width:30px}.row{padding:14px;gap:9px}.summary{padding:16px}.actions button{padding:13px}header{flex-wrap:wrap;gap:8px}}
+</style>
+</head>
+<body>
+<header>
+<div class="logo"><svg width="37" height="37" viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="1" width="35" height="38" rx="9" fill="#105e50"/><path d="M2 11h7M2 20h7M2 29h7" stroke="#85bda7" stroke-width="3.4" stroke-linecap="round"/><path d="m15 20 5 5 10-11" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5"/></svg>Notebook Check</div>
+<nav><a href="#rules">Checks</a><a href="#cli">Install CLI</a><a href="https://github.com/ag-1808/notebook-check">GitHub ↗</a></nav>
+</header>
+<main>
+<section class="hero" aria-labelledby="heading">
+<div>
+<p class="eyebrow">Jupyter · Static review</p>
+<h1 id="heading">Check before<br>you <em>share.</em></h1>
+<p class="intro">Spot empty cells, out-of-order execution counts and large outputs in a saved Jupyter notebook. Your file stays in your browser. No cells run.</p>
+<div class="actions"><button class="primary" id="open">Choose notebook</button><button id="example">Load example</button></div>
+<input type="file" id="file" hidden accept=".ipynb">
+<p class="note">One .ipynb file up to 10 MiB. For larger files, use the <a href="#cli">CLI</a>.</p>
+<noscript>Enable JavaScript for the local review or use the Python CLI below.</noscript>
+</div>
+<div id="drop">
+<div class="panel">
+<div class="bar"><span id="name">review.ipynb</span><span id="badge" class="badge">Example</span></div>
+<div class="summary" role="status"><span id="status">Waiting for JavaScript</span><span id="count"></span></div>
+<div id="rows"></div><button id="save" hidden>Save JSON report</button>
+</div>
+<p>Drop a notebook here to review it</p>
+</div>
+</section>
+<section id="rules" aria-label="Browser checks">
+<div><h3>01 &nbsp; Empty cells</h3><p>Review blank code, Markdown and raw cells. Cell numbers start at one.</p></div>
+<div><h3>02 &nbsp; Execution order</h3><p>Repeated or decreasing counts can signal a restart. Missing counts and gaps are skipped.</p></div>
+<div><h3>03 &nbsp; Large outputs</h3><p>Flag cells above 100,000 bytes of compact JSON. Browser and Python number formatting can differ.</p></div>
+</section>
+<section id="cli">
+<div><p class="eyebrow">Python 3.10+ · v0.3.0</p><h2>Review a whole project</h2>
+<p>Install the CLI in a virtual environment to scan folders, check imports and generate HTML reports. Run the example in a folder containing notebooks.</p><p class="note"><a href="https://github.com/ag-1808/notebook-check/releases/tag/v0.3.0">Release notes</a> &nbsp; · &nbsp; <a href="https://github.com/ag-1808/notebook-check#json-reports-for-ci">Use in CI</a></p></div>
+<div class="terminal"><div class="copy"><span>Terminal</span><button id="copy">Copy commands</button></div>
+<pre id="commands">python -m pip install https://github.com/ag-1808/notebook-check/releases/download/v0.3.0/ag1808_notebook_check-0.3.0-py3-none-any.whl
+
+python -m notebook_check --warn-unexecuted --html report.html .</pre></div>
+</section>
+</main>
+<footer><p>Built by <a href="https://github.com/ag-1808">Ayaan Gupta</a> · <a href="https://github.com/ag-1808/notebook-check/blob/main/LICENSE">MIT license</a></p><a href="https://github.com/ag-1808/notebook-check/issues/new">Report a problem ↗</a></footer>
+<script>
+"use strict";
+function review(doc) {
+  if (!doc || !Array.isArray(doc.cells)) throw Error("Expected a notebook with a cells array.");
+  const findings = [];
+  const encoder = new TextEncoder();
+  let previous = null;
+  for (const [index, cell] of doc.cells.entries()) {
+    const number = index + 1;
+    function issue(title, advice) { findings.push({cell: number, title, advice}); }
+    if (!cell || typeof cell.cell_type !== "string") throw Error("Invalid cell " + number + ".");
+    let source = cell.source === undefined ? "" : cell.source;
+    if (Array.isArray(source) && source.every(s => typeof s === "string")) source = source.join("");
+    if (typeof source !== "string") throw Error("Invalid source in cell " + number + ".");
+    if (!source.trim()) issue("Empty cell", "Remove the blank cell or add the missing content.");
+    if (cell.cell_type !== "code") continue;
+    const count = cell.execution_count;
+    if (count != null) {
+      if (!Number.isSafeInteger(count) || count < 0) throw Error("Invalid execution count in cell " + number + ".");
+      if (previous !== null && count <= previous) {
+        issue("Execution count " + count + " follows " + previous, "Check for a kernel restart or cells run out of order.");
+      }
+      previous = count;
+    }
+    const outputs = cell.outputs === undefined ? [] : cell.outputs;
+    if (!Array.isArray(outputs)) throw Error("Invalid outputs in cell " + number + ".");
+    if (outputs.length) {
+      const size = encoder.encode(JSON.stringify(outputs)).byteLength;
+      if (size > 100000) issue("Large output", size.toLocaleString("en-US") + " bytes. Consider trimming saved results.");
+    }
+  }
+  return {cells: doc.cells.length, findings};
+}
+</script>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const picker = byId("file");
+const drop = byId("drop");
+const sample = {
+  "nbformat": 4,
+  "nbformat_minor": 4,
+  "metadata": {
+    "language_info": {
+      "name": "python"
+    }
+  },
+  "cells": [
+    {
+      "cell_type": "code",
+      "source": "import example_missing_module_1808",
+      "execution_count": 3,
+      "outputs": [],
+      "metadata": {}
+    },
+    {
+      "cell_type": "code",
+      "source": "print('hello')",
+      "execution_count": 1,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": "hello\n"
+        }
+      ],
+      "metadata": {}
+    },
+    {
+      "cell_type": "code",
+      "source": "",
+      "execution_count": null,
+      "outputs": [],
+      "metadata": {}
+    }
+  ]
+};
+let generation = 0;
+let current;
+function element(tag, value, style) {
+  const node = document.createElement(tag);
+  node.textContent = value;
+  if (style) node.className = style;
+  return node;
+}
+function row(label, title, advice, ok = false) {
+  const item = element("div", "", "row");
+  const detail = element("div", "");
+  detail.append(element("strong", title), element("p", advice));
+  item.append(element("span", label, ok ? "num ok" : "num"), detail);
+  byId("rows").append(item);
+}
+function reset(name, badge) {
+  current = null;
+  byId("name").textContent = name;
+  byId("badge").textContent = badge;
+  byId("status").textContent = "Reading notebook…";
+  byId("count").textContent = "";
+  byId("rows").replaceChildren();
+  byId("save").hidden = true;
+}
+function show(doc) {
+  current = review(doc);
+  const total = current.findings.length;
+  byId("status").textContent = total === 1 ? "1 finding" : total + " findings";
+  byId("count").textContent = current.cells + (current.cells === 1 ? " cell" : " cells");
+  if (!total) row("OK", "No structural findings", "A clean result cannot guarantee reproducibility or safe execution.", true);
+  for (const item of current.findings.slice(0,100)) row("Cell " + item.cell, item.title, item.advice);
+  if (total > 100) row("More", "Showing 100 findings", "Save the JSON report to see all results.");
+  byId("save").hidden = false;
+}
+function example() {
+  generation++;
+  reset("review.ipynb", "Example");
+  show(sample);
+}
+async function read(files) {
+  const id = ++generation;
+  const file = files[0];
+  reset(files.length === 1 ? file.name : "File selection", "Local");
+  try {
+    if (files.length !== 1 || !/\.ipynb$/i.test(file.name)) throw Error("Choose a single .ipynb file.");
+    if (file.size > 10 * 1024 * 1024) throw Error("This file exceeds 10 MiB. Use the Python CLI for larger notebooks.");
+    const text = await file.text();
+    if (id !== generation) return;
+    show(JSON.parse(text));
+  } catch (error) {
+    if (id !== generation) return;
+    current = null;
+    byId("status").textContent = "Could not review file";
+    byId("save").hidden = true;
+    const detail = error instanceof SyntaxError ? "The file is not valid JSON." :
+      error instanceof RangeError ? "The notebook is too deeply nested." : error.message;
+    row("Error", detail, "Try another notebook or reload the example.");
+  }
+}
+byId("open").onclick = () => picker.click();
+picker.onchange = () => { if (picker.files.length) read([...picker.files]); picker.value = ""; };
+byId("example").onclick = example;
+for (const event of ["dragover","drop"]) window.addEventListener(event, e => e.preventDefault());
+drop.ondragover = () => drop.classList.add("dragging");
+drop.ondragleave = () => drop.classList.remove("dragging");
+drop.ondrop = e => {
+  drop.classList.remove("dragging");
+  read([...e.dataTransfer.files]);
+};
+byId("save").onclick = () => {
+  if (!current) return;
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(current, null, 2)], {type:"application/json"}));
+  link.download = "notebook-review.json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+};
+byId("copy").onclick = async function () {
+  try {
+    await navigator.clipboard.writeText(byId("commands").textContent);
+    this.textContent = "Copied";
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents(byId("commands"));
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    this.textContent = "Selected · copy manually";
+  }
+  setTimeout(() => this.textContent = "Copy commands", 3000);
+};
+example();
+</script>
+</body>
+</html>
+
