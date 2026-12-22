@@ -45,7 +45,10 @@ def check(doc, available, limit=100_000, *, warn_unused=False, warn_unexecuted=F
         if cell["cell_type"] != "code":
             continue
         count = cell.get("execution_count")
-        if warn_unexecuted and count is None and source.strip():
+        if (warn_unexecuted and count is None and source.strip()
+                and (not language.startswith("python")
+                     or any(line.strip() and not line.lstrip().startswith("#")
+                            for line in source.splitlines()))):
             findings.append(prefix + "unexecuted code cell (no saved count)")
         if count is not None:
             if type(count) is not int or count < 0:
@@ -97,15 +100,16 @@ def check(doc, available, limit=100_000, *, warn_unused=False, warn_unexecuted=F
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(prog="notebook-check", description=__doc__)
     parser.add_argument("paths", nargs="+", type=Path)
     parser.add_argument("--max-output-bytes", type=int, default=100_000)
     parser.add_argument("--skip-imports", action="store_true")
     parser.add_argument("--warn-unused", action="store_true", help="flag unused Python imports")
     parser.add_argument("--warn-unexecuted", action="store_true", help="flag code with no saved count")
     parser.add_argument("--html", type=Path, metavar="REPORT.html", help="write a standalone report")
+    parser.add_argument("--json", action="store_true", help="write a JSON summary to stdout")
     parser.add_argument("--color", choices=["auto", "always", "never"], default="auto")
-    parser.add_argument("--version", action="version", version="%(prog)s 0.2.0")
+    parser.add_argument("--version", action="version", version="%(prog)s 0.3.0")
     args = parser.parse_args(argv)
     if args.max_output_bytes < 0:
         parser.error("output limit must be nonnegative")
@@ -132,6 +136,8 @@ def main(argv=None):
     for path, issues, error in results:
         level = 2 if error else 1 if issues else 0
         status = max(status, level)
+        if args.json:
+            continue
         stream = sys.stderr if error else sys.stdout
         color = args.color == "always" or (
             args.color == "auto" and stream.isatty() and "NO_COLOR" not in os.environ)
@@ -140,6 +146,19 @@ def main(argv=None):
             if color:
                 line = f"\033[{(32, 33, 31)[level]}m{line}\033[0m"
             print(line, file=stream)
+    if args.json:
+        files = [
+            {"path": str(path), "findings": issues, "error": error or None}
+            for path, issues, error in results
+        ]
+        print(json.dumps({
+            "files": files,
+            "summary": {
+                "checked": sum(not error for _, _, error in results),
+                "findings": sum(len(issues) for _, issues, _ in results),
+                "errors": sum(bool(error) for _, _, error in results),
+            },
+        }))
     if args.html:
         from notebook_report import render
         try:

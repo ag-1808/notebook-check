@@ -1,10 +1,12 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "ag1808-notebook-check"
-version = "0.2.0"
+version = "0.3.0"
+license = "MIT"
+license-files = ["LICENSE"]
 description = "Review saved Jupyter notebooks without executing any cells"
 readme = "README.md"
 requires-python = ">=3.10"
